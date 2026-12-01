@@ -21,6 +21,7 @@ import '../../../utils/draggable_indicator_physics.dart';
 import 'lens_content_warp.dart';
 import 'tab_bar_drag_gesture_mixin.dart';
 import '../../../utils/glass_spring.dart';
+import '../../../utils/glass_platform_optimization.dart';
 import '../../../utils/indicator_jelly.dart';
 import '../../../utils/indicator_lens.dart';
 import '../../../widgets/interactive/glass_button.dart';
@@ -618,7 +619,8 @@ class TabIndicator extends StatefulWidget {
   }) {
     if (quality != GlassQuality.premium ||
         platformViewBackdrop ||
-        maskingQuality != MaskingQuality.high) {
+        maskingQuality != MaskingQuality.high ||
+        GlassPlatformOptimization.shouldBypassMultiPassShaders) {
       return false;
     }
     return debugNativeLensSupported ?? ui.ImageFilter.isShaderFilterSupported;

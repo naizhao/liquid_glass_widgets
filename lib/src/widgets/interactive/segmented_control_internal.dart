@@ -30,6 +30,7 @@ import '../../../types/glass_quality.dart';
 import '../../../types/glass_style.dart';
 import '../../../utils/draggable_indicator_physics.dart';
 import '../../../utils/glass_spring.dart';
+import '../../../utils/glass_platform_optimization.dart';
 import '../../../utils/indicator_jelly.dart';
 import '../../../utils/indicator_lens.dart';
 import '../../../widgets/shared/animated_glass_indicator.dart';
@@ -110,6 +111,7 @@ class SegmentedControlContent extends StatefulWidget {
   /// Whether the two-layer native lens can run for [quality].
   static bool supportsNativeLens({required GlassQuality quality}) {
     if (quality != GlassQuality.premium) return false;
+    if (GlassPlatformOptimization.shouldBypassMultiPassShaders) return false;
     return debugNativeLensSupported ?? ui.ImageFilter.isShaderFilterSupported;
   }
 

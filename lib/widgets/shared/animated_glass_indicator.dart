@@ -12,6 +12,7 @@ import '../../theme/glass_theme.dart';
 import '../../types/glass_quality.dart';
 import '../../types/glass_style.dart';
 import '../../utils/draggable_indicator_physics.dart';
+import '../../utils/glass_platform_optimization.dart';
 import '../../utils/indicator_jelly.dart';
 import '../../utils/indicator_lens.dart';
 import 'glass_effect.dart';
@@ -606,6 +607,7 @@ class AnimatedGlassIndicator extends StatelessWidget {
         // as the soft darkening along the top of the glass and lifted drop shadow.
         if ((paintInnerShadow ?? paintGlass) &&
             quality != GlassQuality.minimal &&
+            !GlassPlatformOptimization.shouldSkipBackdropFilter &&
             fade > 0.05)
           IgnorePointer(
             child: CustomPaint(
@@ -639,7 +641,9 @@ class AnimatedGlassIndicator extends StatelessWidget {
             // Fading the sigma (rather than unmounting the layer) keeps the look
             // without the churn; a small sigma floor keeps it a real backdrop layer
             // so the engine can't drop it on its own either.
-            if (paintBackground && innerBlur > 0)
+            if (paintBackground &&
+                innerBlur > 0 &&
+                !GlassPlatformOptimization.shouldSkipBackdropFilter)
               Positioned.fromRelativeRect(
                 rect: rect,
                 child: ClipRRect(

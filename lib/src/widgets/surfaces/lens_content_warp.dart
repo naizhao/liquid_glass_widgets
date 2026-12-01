@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../../../utils/glass_platform_optimization.dart';
 import '../../../utils/indicator_lens.dart';
 
 /// The lens inside a [LensContentWarp] of the given size: its rounded
@@ -98,7 +99,9 @@ class _LensContentWarpState extends State<LensContentWarp> {
   @override
   void initState() {
     super.initState();
-    if (!LensContentWarp.isReady && ui.ImageFilter.isShaderFilterSupported) {
+    if (!GlassPlatformOptimization.shouldBypassMultiPassShaders &&
+        !LensContentWarp.isReady &&
+        ui.ImageFilter.isShaderFilterSupported) {
       LensContentWarp.preWarm().then((_) {
         if (mounted && LensContentWarp.isReady) setState(() {});
       });
@@ -112,6 +115,7 @@ class _LensContentWarpState extends State<LensContentWarp> {
   }
 
   bool get _warping =>
+      !GlassPlatformOptimization.shouldBypassMultiPassShaders &&
       LensContentWarp._program != null &&
       widget.optics.enabled &&
       widget.lift > 0.001 &&

@@ -15,6 +15,7 @@ import '../../widgets/interactive/liquid_glass_scope.dart';
 import 'inherited_liquid_glass.dart';
 
 import '../../types/glass_quality.dart';
+import '../../utils/glass_platform_optimization.dart';
 import 'adaptive_glass.dart';
 
 /// Enhanced glass renderer specifically for interactive indicators.
@@ -180,6 +181,7 @@ class _GlassEffectState extends State<GlassEffect>
 
   bool get _needsLocalShader {
     if (widget.quality == GlassQuality.minimal) return false;
+    if (GlassPlatformOptimization.shouldSkipBackdropFilter) return false;
     // Path B (Impeller + premium) renders via LiquidGlass.withOwnLayer and
     // never uses interactive_indicator.frag (_localShader).
     final bool isImpeller = !kIsWeb && GlassEffect._canUseImpeller;
@@ -504,12 +506,13 @@ class _GlassEffectState extends State<GlassEffect>
     // used in the full-shader path. _FrostedFallback has no displacement, so
     // Clip.none would skip clipping entirely and let BackdropFilter blur the
     // full rectangular bounds (the grey-square artifact).
-    if (widget.quality == GlassQuality.minimal) {
+    if (widget.quality == GlassQuality.minimal ||
+        GlassPlatformOptimization.shouldSkipBackdropFilter) {
       return AdaptiveGlass(
         shape: widget.shape,
         settings: widget.settings,
         quality: GlassQuality.minimal,
-        useOwnLayer: true,
+        useOwnLayer: false,
         clipBehavior: Clip.antiAlias,
         isInteractive: true,
         child: widget.child,
