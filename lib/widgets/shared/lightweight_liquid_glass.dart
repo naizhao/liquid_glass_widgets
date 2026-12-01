@@ -13,6 +13,7 @@ import '../../src/engine/internal/transform_tracking_repaint_boundary_mixin.dart
 import '../../src/renderer/glass_backdrop_group.dart';
 import '../../src/renderer/liquid_glass_renderer.dart';
 import '../../theme/glass_theme.dart';
+import '../../utils/glass_platform_optimization.dart';
 
 import 'inherited_liquid_glass.dart';
 
@@ -839,14 +840,17 @@ class _RenderLightweightGlass extends RenderProxyBox
     return _cachedBlurFilter!;
   }
 
+  bool get _effectiveSkipBlur =>
+      _skipBlur || GlassPlatformOptimization.shouldSkipBackdropFilter;
+
   // Only force compositing when we actually push a BackdropFilterLayer
-  // (shader available AND blur > 0 AND not skipped by ancestor blur).
-  // In the fallback path (null shader or zero blur), we just draw a tinted
-  // rect — no compositing layer needed. Reduces layer tree depth on
-  // low-end devices where the framework overhead is the bottleneck.
+  // (shader available AND blur > 0 AND not skipped by ancestor blur or
+  // platform optimization). In the zero-backdrop path (e.g. HarmonyOS), the
+  // lightweight GLSL shader paints directly onto the active canvas pass with
+  // zero framebuffer readback.
   @override
   bool get alwaysNeedsCompositing =>
-      _shader != null && !_skipBlur && _settings.effectiveBlur > 0;
+      _shader != null && !_effectiveSkipBlur && _settings.effectiveBlur > 0;
 
   @override
   void paint(PaintingContext context, Offset offset) {
@@ -863,7 +867,7 @@ class _RenderLightweightGlass extends RenderProxyBox
     }
 
     final blurSigma = _settings.effectiveBlur;
-    if (blurSigma > 0 && !_skipBlur) {
+    if (blurSigma > 0 && !_effectiveSkipBlur) {
       // Compose blur + saturation to match Premium's background treatment.
       // Premium applies Gaussian blur then boosts saturation on the blurred result,
       // giving it richer, deeper colours (the "blue sky through glass" effect).

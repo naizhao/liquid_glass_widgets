@@ -56,6 +56,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../types/glass_quality.dart';
 import '../types/glass_quality_change_reason.dart';
+import 'glass_platform_optimization.dart';
 
 // ---------------------------------------------------------------------------
 // Enums and constants
@@ -561,6 +562,7 @@ class GlassQualityAdapter {
     // raster thread. Cap at standard so apps open instantly at 60/120fps with
     // crisp 2D liquid glass.
     if (kIsWeb ||
+        GlassPlatformOptimization.shouldBypassMultiPassShaders ||
         defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux) {
       final capped = _capQuality(maxQuality, GlassQuality.standard);

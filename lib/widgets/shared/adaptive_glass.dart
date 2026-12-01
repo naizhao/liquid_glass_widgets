@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart'
 
 import '../../types/glass_quality.dart';
 import '../../utils/glass_performance_monitor.dart';
+import '../../utils/glass_platform_optimization.dart';
 import 'glass_accessibility_scope.dart';
 import 'glass_adaptive_scope.dart';
 import 'glass_isolation_scope.dart';
@@ -332,6 +333,7 @@ class AdaptiveGlass extends StatelessWidget {
     // are evaluated before the platform shader-support query (_canUseImpeller).
     final bool canUsePremiumShader = !kIsWeb &&
         !platformViewBackdrop &&
+        !GlassPlatformOptimization.shouldBypassMultiPassShaders &&
         quality == GlassQuality.premium &&
         _canUseImpeller;
 
@@ -946,9 +948,71 @@ class _FrostedFallback extends StatelessWidget {
     //   it must run even for interactive buttons. Without this, #128's frost
     //   route delivers no blur for over-map controls (heading, 2D, ⋯ buttons).
     // ────────────────────────────────────────────────────────────────────────
-    final bool useBlur =
+    final bool skipBackdrop = GlassPlatformOptimization.shouldSkipBackdropFilter;
+    final bool useBlur = !skipBackdrop &&
         (isAccessibilityFallback || !isInteractive || platformViewBackdrop) &&
-            blur > 0;
+        blur > 0;
+
+    final isDark = GlassTheme.brightnessOf(context) == Brightness.dark;
+    // When BackdropFilter is bypassed (e.g. HarmonyOS DGLES fast path or
+    // GlassBackdropPolicy.disabled), lift non-clear translucent tint slightly
+    // and paint a single-pass specular crystal gradient so maps & content stay
+    // crisp and legible with zero framebuffer readback.
+    final Color nonBlurFillColor = (!useBlur &&
+            !isAccessibilityFallback &&
+            settings.bodyMode != GlassBodyMode.clear &&
+            blur > 0)
+        ? effectiveTint.withValues(
+            alpha: ((rawFrostedAlpha * 1.35 + 0.14).clamp(0.24, 0.84) *
+                    visibility)
+                .clamp(0.0, 1.0),
+          )
+        : frostedColor;
+    // ShapeDecoration forbids setting both `color` and `gradient`, so blend
+    // the specular sheen stops directly over `nonBlurFillColor` into a single
+    // LinearGradient — zero extra widgets, zero BackdropFilter, 1 draw call.
+    final LinearGradient? nonBlurGradient = (skipBackdrop &&
+            !useBlur &&
+            !isAccessibilityFallback &&
+            settings.bodyMode != GlassBodyMode.clear &&
+            visibility > 0.01)
+        ? LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.38, 1.0],
+            colors: isDark
+                ? [
+                    Color.alphaBlend(
+                      CupertinoColors.white
+                          .withValues(alpha: 0.10 * visibility),
+                      nonBlurFillColor,
+                    ),
+                    nonBlurFillColor,
+                    Color.alphaBlend(
+                      CupertinoColors.white
+                          .withValues(alpha: 0.04 * visibility),
+                      nonBlurFillColor,
+                    ),
+                  ]
+                : [
+                    Color.alphaBlend(
+                      CupertinoColors.white
+                          .withValues(alpha: 0.36 * visibility),
+                      nonBlurFillColor,
+                    ),
+                    Color.alphaBlend(
+                      CupertinoColors.white
+                          .withValues(alpha: 0.04 * visibility),
+                      nonBlurFillColor,
+                    ),
+                    Color.alphaBlend(
+                      CupertinoColors.white
+                          .withValues(alpha: 0.12 * visibility),
+                      nonBlurFillColor,
+                    ),
+                  ],
+          )
+        : null;
 
     final backdropKey = GlassBackdropGroup.keyOf(context);
     Widget body;
@@ -971,10 +1035,11 @@ class _FrostedFallback extends StatelessWidget {
         ),
       );
     } else {
-      // Minimal interactive path: blur-free frosted tint prevents cache flicker
-      // when updating rapidly during spring physics drag.
+      // Zero-BackdropFilter hardware-accelerated specular glass path.
       body = DecoratedBox(
-        decoration: BoxDecoration(color: frostedColor),
+        decoration: nonBlurGradient != null
+            ? BoxDecoration(gradient: nonBlurGradient)
+            : BoxDecoration(color: nonBlurFillColor),
         child: const SizedBox.expand(),
       );
     }
@@ -1003,11 +1068,13 @@ class _FrostedFallback extends StatelessWidget {
           ),
 
         if (!useBlur)
-          // Interactive surfaces: pure ShapeDecoration vector — bypasses the
-          // stencil buffer so sub-pixel spring deceleration never causes edge flicker.
+          // Pure ShapeDecoration vector fill + specular sheen — zero BackdropFilter,
+          // zero stencil buffer readback, zero compositor stall.
           Positioned.fill(
             child: DecoratedBox(
-              decoration: ShapeDecoration(color: frostedColor, shape: shape),
+              decoration: nonBlurGradient != null
+                  ? ShapeDecoration(gradient: nonBlurGradient, shape: shape)
+                  : ShapeDecoration(color: nonBlurFillColor, shape: shape),
               child: const SizedBox.expand(),
             ),
           ),

@@ -7,6 +7,7 @@ import '../../theme/glass_theme.dart';
 import '../../theme/glass_theme_data.dart';
 import '../../types/glass_quality.dart';
 import '../../utils/glass_performance_monitor.dart';
+import '../../utils/glass_platform_optimization.dart';
 import 'glass_isolation_scope.dart';
 import 'inherited_liquid_glass.dart';
 
@@ -146,7 +147,8 @@ class _AdaptiveLiquidGlassLayerState extends State<AdaptiveLiquidGlassLayer> {
     //    set, which correctly samples through the PlatformView compositor.
     // -------------------------------------------------------------------------
     if (effectiveQuality == GlassQuality.minimal ||
-        widget.platformViewBackdrop) {
+        widget.platformViewBackdrop ||
+        GlassPlatformOptimization.shouldSkipBackdropFilter) {
       return GlassIsolationScope(
         isolated: false,
         child: InheritedLiquidGlass(

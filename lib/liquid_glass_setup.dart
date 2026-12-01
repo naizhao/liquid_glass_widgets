@@ -6,6 +6,7 @@ import 'types/glass_quality.dart';
 import 'utils/accessibility_config.dart' as glass_config;
 import 'utils/glass_brightness.dart' show glassExternalBrightnessResolver;
 import 'utils/glass_performance_monitor.dart';
+import 'utils/glass_platform_optimization.dart';
 import 'src/renderer/liquid_glass_renderer.dart';
 import 'src/engine/shaders.dart';
 
@@ -150,6 +151,7 @@ class LiquidGlassWidgets {
   /// preloaded during startup.
   static bool _shouldSkipPremiumPreload() {
     if (kIsWeb) return true;
+    if (GlassPlatformOptimization.shouldBypassMultiPassShaders) return true;
     if (defaultTargetPlatform == TargetPlatform.windows) return true;
     if (defaultTargetPlatform == TargetPlatform.linux) return true;
     return false;

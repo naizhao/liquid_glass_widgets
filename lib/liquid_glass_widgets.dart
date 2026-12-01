@@ -78,6 +78,8 @@ export 'utils/indicator_jelly.dart' show IndicatorJelly, IndicatorJellyPhysics;
 export 'utils/indicator_lens.dart' show IndicatorLensOptics;
 export 'utils/glass_performance_monitor.dart'
     show GlassPerformanceMonitor; // PremiumGlassTracker is internal
+export 'utils/glass_platform_optimization.dart'
+    show GlassBackdropPolicy, GlassPlatformOptimization;
 
 // Widgets - Containers
 export 'widgets/containers/glass_card.dart';
