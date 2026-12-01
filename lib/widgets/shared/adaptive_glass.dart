@@ -550,6 +550,30 @@ class AdaptiveGlass extends StatelessWidget {
     final shadows = baseSettings.effectiveShadow;
     final borderRadius = _borderRadiusFromShape(shape);
 
+    // On HarmonyOS DGLES, an evenOdd inverse ClipPath around a BoxShadow forces
+    // per-frame stencil path tessellation. Render a standard hardware shadow
+    // behind the glass surface instead.
+    if (GlassPlatformOptimization.shouldSkipBackdropFilter) {
+      return Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          if (shadows.isNotEmpty)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: borderRadius,
+                    boxShadow: shadows,
+                  ),
+                ),
+              ),
+            ),
+          glass,
+        ],
+      );
+    }
+
     return Stack(
       fit: StackFit.passthrough,
       clipBehavior: Clip.none,
