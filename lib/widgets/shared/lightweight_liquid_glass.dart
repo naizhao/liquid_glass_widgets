@@ -646,6 +646,14 @@ class _RenderLightweightGlass extends RenderProxyBox
 
   @override
   void onTransformChanged() {
+    // When backdrop sampling is disabled (e.g. HarmonyOS zero-backdrop path)
+    // and no background capture is active, ancestor transform animations
+    // (such as Rail/Dock scale transitions) do not affect shader output;
+    // skipping markNeedsPaint() keeps the parent RepaintBoundary GPU cache hot.
+    if (GlassPlatformOptimization.shouldSkipBackdropFilter &&
+        _backgroundImage == null) {
+      return;
+    }
     markNeedsPaint();
   }
 
